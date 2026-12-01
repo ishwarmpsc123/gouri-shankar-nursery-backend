@@ -7,6 +7,7 @@ import com.example.Order.dtos.OrderRequestDto;
 import com.example.Order.dtos.UserResponseDto;
 import com.example.Order.dtos.ProductResponseDto;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -20,57 +21,59 @@ public class OrderService {
     private final OrderRepo orderRepo;
     private final RestTemplate restTemplate;
 
-    public OrderService(OrderRepo orderRepo,
-                        RestTemplate restTemplate) {
+    private final String authServiceUrl;
+    private final String productServiceUrl;
+
+    public OrderService(
+            OrderRepo orderRepo,
+            RestTemplate restTemplate,
+            @Value("${AUTH_SERVICE_URL:http://localhost:8063/auth/me}") String authServiceUrl,
+            @Value("${PRODUCT_SERVICE_URL:http://localhost:8062/product/}") String productServiceUrl) {
 
         this.orderRepo = orderRepo;
         this.restTemplate = restTemplate;
+        this.authServiceUrl = authServiceUrl;
+        this.productServiceUrl = productServiceUrl;
     }
 
     public String addOrder(OrderRequestDto orderRequestDto, String token) {
 
-        // 1. Create Headers
         HttpHeaders headers = new HttpHeaders();
-
         headers.set("Authorization", token);
 
-        // 2. Create HttpEntity
         HttpEntity<Void> entity = new HttpEntity<>(headers);
 
-        // 3. Call AuthService
+        // Auth Service
         ResponseEntity<UserResponseDto> response =
                 restTemplate.exchange(
-                        "http://localhost:8063/auth/me",
+                        authServiceUrl,
                         HttpMethod.GET,
                         entity,
                         UserResponseDto.class
                 );
 
-        // 4. Get User Details
         UserResponseDto user = response.getBody();
 
         if (user == null) {
             throw new RuntimeException("User details not found");
         }
 
-        // 5. Get Product ID
+        // Product Service
         Long productId = orderRequestDto.getProductId();
 
-        // 6. Call ProductService
         ResponseEntity<ProductResponseDto> productResponse =
                 restTemplate.getForEntity(
-                        "http://localhost:8062/product/" + productId,
+                        productServiceUrl + productId,
                         ProductResponseDto.class
                 );
 
-        // 7. Get Product Details
         ProductResponseDto product = productResponse.getBody();
 
         if (product == null) {
             throw new RuntimeException("Product not found");
         }
 
-        // 8. Create Order Object
+        // Create Order
         Order order = new Order();
 
         order.setUserId(user.getId());
@@ -82,15 +85,12 @@ public class OrderService {
 
         order.setQuantity(orderRequestDto.getQuantity());
 
-        // 9. Calculate Price
         Long price = Long.parseLong(product.getPrice());
-
         Long totalAmount = price * orderRequestDto.getQuantity();
 
         order.setPrice(price);
         order.setTotalAmount(totalAmount);
 
-        // 10. Save Order
         orderRepo.save(order);
 
         return "Order added successfully";
