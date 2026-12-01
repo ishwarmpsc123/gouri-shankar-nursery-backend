@@ -1,4 +1,3 @@
-
 package com.ishwar.nursery.Controllers;
 
 import com.ishwar.nursery.Services.ProductService;
@@ -10,7 +9,10 @@ import java.util.List;
 
 @RestController
 @RequestMapping("product")
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = {
+        "http://localhost:5173",
+        "https://gouri-shankar-nursery-frontend-71k3.vercel.app"
+})
 public class ProductController {
 
     private final ProductService productService;
