@@ -27,4 +27,10 @@ public class Order {
     private Long price;
     private Long quantity;
     private Long totalAmount;
+
+    // Razorpay Payment Details
+    private String razorpayOrderId;
+    @Column(unique = true)
+    private String paymentId;
+    private String paymentStatus;
 }
