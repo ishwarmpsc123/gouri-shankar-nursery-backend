@@ -4,7 +4,9 @@ package com.ishwar.nursery.Services;
 import com.ishwar.nursery.Repo.ProductRepo;
 import com.ishwar.nursery.dtos.ProductDtos;
 import com.ishwar.nursery.entities.Product;
+
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -39,42 +41,40 @@ public class ProductService {
         return "product added successfully";
     }
 
-    // Get All Plants
     public List<Product> getPlants() {
         return productRepo.findByProduct("plant");
     }
 
-    // Get All Seeds
     public List<Product> getSeeds() {
         return productRepo.findByProduct("seed");
     }
 
-    // Get All Pots
     public List<Product> getPots() {
         return productRepo.findByProduct("pot");
     }
 
-    // Get All Fertilizers
     public List<Product> getFertilizers() {
         return productRepo.findByProduct("fertilizer");
     }
 
-    // Get All Garden Tools
     public List<Product> getGardenTools() {
         return productRepo.findByProduct("gardenTools");
     }
 
-    // Get All Pest Control
     public List<Product> getPestControl() {
         return productRepo.findByProduct("pestControl");
     }
 
-    // Reusable Filter By Product and Dcategory
-    public List<Product> getProductsByDcategory(String product, String dcategory) {
-        return productRepo.findByProductAndDcategory(product, dcategory);
+    public List<Product> getProductsByDcategory(
+            String product,
+            String dcategory) {
+
+        return productRepo.findByProductAndDcategory(
+                product,
+                dcategory
+        );
     }
 
-    // Delete Product
     public String deleteProduct(Long id) {
 
         Optional<Product> product = productRepo.findById(id);
@@ -82,17 +82,33 @@ public class ProductService {
         if (product.isPresent()) {
             productRepo.deleteById(id);
             return "product deleted successfully";
-        } else {
-            return "product not found";
         }
+
+        return "product not found";
     }
 
-    // Get Product By ID
     public Product getProductById(Long id) {
 
         return productRepo.findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException("Product not found with id: " + id)
+                        new RuntimeException(
+                                "Product not found with id: " + id
+                        )
                 );
+    }
+
+    // Atomically decrease stock
+    @Transactional
+    public boolean decreaseStock(Long productId, Long quantity) {
+
+        if (productId == null || productId <= 0
+                || quantity == null || quantity <= 0) {
+            return false;
+        }
+
+        return productRepo.decreaseStock(
+                productId,
+                quantity
+        ) == 1;
     }
 }
