@@ -96,22 +96,44 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
 
+
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(List.of("http://localhost:5173"));
 
-        configuration.setAllowedMethods(
-                List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
-        );
+        // Allow all origins, including network IP addresses
+        configuration.setAllowedOriginPatterns(List.of("*"));
+
+
+        configuration.setAllowedMethods(List.of(
+                "GET",
+                "POST",
+                "PUT",
+                "DELETE",
+                "PATCH",
+                "OPTIONS"
+        ));
+
 
         configuration.setAllowedHeaders(List.of("*"));
 
+
+        configuration.setExposedHeaders(List.of(
+                "Authorization"
+        ));
+
+
         configuration.setAllowCredentials(true);
+
+
+        configuration.setMaxAge(3600L);
+
 
         UrlBasedCorsConfigurationSource source =
                 new UrlBasedCorsConfigurationSource();
 
+
         source.registerCorsConfiguration("/**", configuration);
+
 
         return source;
     }
